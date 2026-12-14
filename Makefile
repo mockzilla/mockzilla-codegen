@@ -9,7 +9,7 @@ CI_ROUTER_SPECS = $(shell grep -v '^\#' .github/ci-router-specs.txt)
 COVERAGE_VERSION ?= v2.19.0
 # golangci-lint must be built with a Go at least as new as the go directive in go.mod; bump the two
 # together.
-GOLANGCI_VERSION ?= v2.14.0
+GOLANGCI_VERSION ?= v2.16.0
 GOLANGCI ?= bin/golangci-lint
 GOLANGCI_ARCHIVE := golangci-lint-$(GOLANGCI_VERSION:v%=%)-$(shell go env GOOS)-$(shell go env GOARCH)
 

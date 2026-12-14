@@ -396,7 +396,8 @@ func TestStreamAll(t *testing.T) {
 		s := NewLineStream[chunk](streamResponse(http.StatusOK, "application/x-ndjson", "{\"text\":\"a\"}\n{\"text\":\"b\"}\n"))
 
 		var frames []chunk
-		for c := range s.All() {
+		for c, err := range s.All() {
+			require.NoError(t, err)
 			frames = append(frames, c)
 			break
 		}

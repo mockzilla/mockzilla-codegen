@@ -2,7 +2,7 @@
 
 ## Requirements
 
-You need Go 1.26 or newer. That is the `go` line of this module. Generated code imports the
+You need Go 1.27.5 or newer. That is the `go` line of this module. Generated code imports the
 `pkg/runtime` package of this module. So your module requires it too, and gets the same minimum.
 
 ## Install

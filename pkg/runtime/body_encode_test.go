@@ -468,7 +468,7 @@ func TestWriteMultipartErrors(t *testing.T) {
 		{name: "A value that cannot be written as text", value: struct{ Bad chan int }{}, wantErr: "invalid parameter value: cannot write chan int as a parameter"},
 		{name: "A file that cannot be read", value: upload{File: NewFileReader(errReader{}, "a", "", -1)}, wantErr: "unexpected EOF"},
 		{name: "A file of a list that cannot be read", value: upload{Files: []File{NewFileReader(errReader{}, "a", "", -1)}}, wantErr: "unexpected EOF"},
-		{name: "A form type that cannot be written as JSON", value: tagged{Extra: map[string]any{"a": make(chan int)}}, wantErr: `json: error calling MarshalJSON for type runtime.tagged: invalid additional property "a": json: unsupported type: chan int`},
+		{name: "A form type that cannot be written as JSON", value: tagged{Extra: map[string]any{"a": make(chan int)}}, wantErr: `json: error calling MarshalJSON for type *runtime.tagged: invalid additional property "a": json: unsupported type: chan int`},
 		{name: "A form type that is no object", value: textForm{Text: "hello"}, wantErr: `invalid body value: a multipart form needs an object, not "\"hello\""`},
 		{name: "A file of a union that cannot be read", value: post{Photo: &photo{Image: NewFileReader(errReader{}, "a", "", -1)}}, wantErr: "unexpected EOF"},
 	}

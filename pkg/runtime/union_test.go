@@ -225,7 +225,7 @@ func TestUnmarshalUnion(t *testing.T) {
 			name: "A variant with the required properties that fails to decode",
 			data: `{"meow":"loud"}`,
 			wantErrMsg: "no union variant matches for a JSON object: " +
-				"Cat: json: cannot unmarshal string into Go struct field cat.meow of type bool",
+				"Cat: json: cannot unmarshal string into Go struct field .meow of type bool",
 		},
 		{
 			name: "Shared keys are not unknown",

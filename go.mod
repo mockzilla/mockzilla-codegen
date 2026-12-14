@@ -1,6 +1,6 @@
 module github.com/mockzilla/mockzilla-codegen
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/pb33f/libopenapi v0.38.7

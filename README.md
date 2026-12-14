@@ -65,7 +65,7 @@ and extension.
 
 ## Quick start
 
-Go 1.26 or newer.
+Go 1.27.5 or newer.
 
 ```sh
 go get -tool github.com/mockzilla/mockzilla-codegen/cmd/mockzilla-codegen

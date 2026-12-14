@@ -171,7 +171,7 @@ func TestUnmarshalAdditionalErrors(t *testing.T) {
 			name:    "Data that is not an object gives the error",
 			data:    `[1]`,
 			fields:  &[]int{},
-			wantMsg: "json: cannot unmarshal array into Go value of type map[string]json.RawMessage",
+			wantMsg: "json: cannot unmarshal array into Go value of type map[string]jsontext.Value",
 		},
 		{
 			name:    "Extra value of the wrong type names its key",
