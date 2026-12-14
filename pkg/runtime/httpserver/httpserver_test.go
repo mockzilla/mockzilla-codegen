@@ -167,7 +167,7 @@ func TestAsError(t *testing.T) {
 	}{
 		{name: "A value of the type", err: notFound{Message: "gone"}, want: notFound{Message: "gone"}, wantOK: true},
 		{name: "A pointer to the type", err: &notFound{Message: "gone"}, want: notFound{Message: "gone"}, wantOK: true},
-		{name: "Wrapped", err: fmt.Errorf("lookup: %w", &notFound{Message: "gone"}), want: notFound{Message: "gone"}, wantOK: true},
+		{name: "Wrapped", err: errors.Join(errors.New("lookup"), &notFound{Message: "gone"}), want: notFound{Message: "gone"}, wantOK: true},
 		{name: "A nil pointer to the type", err: (*notFound)(nil)},
 		{name: "Another type", err: badError{}},
 	}

@@ -5,7 +5,7 @@ the shape before you write it.
 
 ## Setup
 
-Go 1.26 or newer. `make help` lists every target.
+Go 1.27.5 or newer. `make help` lists every target.
 
 ```sh
 make test PKG=./internal/naming RUN=TestIdent   # one test while you work
