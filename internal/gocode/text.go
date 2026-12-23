@@ -41,12 +41,17 @@ func Comment(text string) string {
 	return strings.Join(out, "\n")
 }
 
+// Line puts text on one line, for the middle of a // comment.
+func Line(text string) string {
+	return strings.ReplaceAll(sourceSafe(text), "\n", " ")
+}
+
 // Quote returns s as a Go string literal.
 func Quote(s string) string {
 	return strconv.Quote(s)
 }
 
-// Tag returns a struct tag literal, raw unless a value holds a backquote. No tags give "".
+// Tag returns a struct tag literal, raw when RawString allows it. No tags give "".
 func Tag(tags []gomodel.Tag) string {
 	if len(tags) == 0 {
 		return ""
@@ -56,11 +61,7 @@ func Tag(tags []gomodel.Tag) string {
 	for i, t := range tags {
 		parts[i] = t.Key + ":" + strconv.Quote(t.Value)
 	}
-	text := strings.Join(parts, " ")
-	if strings.Contains(text, "`") {
-		return strconv.Quote(text)
-	}
-	return "`" + text + "`"
+	return RawString(strings.Join(parts, " "))
 }
 
 // Literal returns v as a Go constant. Numbers keep the form the spec wrote them in.

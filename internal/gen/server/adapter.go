@@ -221,8 +221,8 @@ func handlerView(g *Generator, op *gomodel.Operation, s *gocode.Scope, table *pr
 		ID:             gocode.Quote(op.Name),
 		Serve:          "serve" + op.Name,
 		ServeSignature: h.ServeSignature,
-		Method:         op.Spec.Method,
-		Path:           op.Spec.Path,
+		Method:         gocode.Line(op.Spec.Method),
+		Path:           gocode.Line(op.Spec.Path),
 		Options:        s.Symbol(PartService, g.opts.Namer.ServiceRequestOptions(op.Name)),
 	}
 	for _, p := range op.Params {

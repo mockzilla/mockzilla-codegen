@@ -90,7 +90,7 @@ func signatureView(g *Generator, op *gomodel.Operation, s *gocode.Scope) Signatu
 	route := op.Spec.Method + " " + op.Spec.Path
 	v := SignatureView{
 		Name:    op.Name,
-		Route:   route,
+		Route:   gocode.Line(route),
 		Doc:     operation.Doc(op.Name+" calls "+route+".", op.Spec, g.opts.Descriptions),
 		Options: s.Symbol(PartOptions, n.ClientRequestOptions(op.Name)),
 	}

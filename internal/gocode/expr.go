@@ -169,11 +169,12 @@ func Index(x, key string) string {
 	return x + "[" + key + "]"
 }
 
-// RawString returns s as a raw string literal, or a quoted one when s holds a backquote or a
-// character a raw literal cannot show.
+// RawString returns s as a raw string literal, or a quoted one when s holds a backquote, a line
+// break or a character a raw literal cannot show. go generate obeys a //go:generate line even
+// inside a string.
 func RawString(s string) string {
 	isPlain := !strings.ContainsFunc(s, func(r rune) bool {
-		return r == '`' || r == '\r' || r != '\n' && r != '\t' && !unicode.IsPrint(r)
+		return r == '`' || r != '\t' && !unicode.IsPrint(r)
 	})
 	if isPlain {
 		return "`" + s + "`"

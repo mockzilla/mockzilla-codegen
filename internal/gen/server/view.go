@@ -196,7 +196,7 @@ func constructorView(c Constructor, status string, s *gocode.Scope) ConstructorV
 		v.ContentType = gocode.Quote(contentType(c.Body))
 		doc += " with its " + c.Body.MediaType + " body"
 	}
-	v.Doc = doc + "."
+	v.Doc = gocode.Line(doc + ".")
 	return v
 }
 

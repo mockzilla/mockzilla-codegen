@@ -72,7 +72,8 @@ from the first of these that applies:
 
 ### Other values
 
-Anything else is written as is: `int64`, `[]string`, `map[string]string`.
+Any other Go type is written as is: `int64`, `[]string`, `map[string]string`. A value that is no Go
+type, or that has a comment or a string over several lines in it, is left out, with a warning.
 
 - A slice, map or pointer type written this way gets no extra pointer.
 - A package it names, as in `[]uuid.UUID`, is imported when the config's `imports` list it.

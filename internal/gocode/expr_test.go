@@ -78,6 +78,8 @@ func TestRawString(t *testing.T) {
 	}{
 		{name: "Backslashes stay as written", s: `^\d+$`, want: "`^\\d+$`"},
 		{name: "Backquote", s: "a`b", want: `"a` + "`" + `b"`},
+		{name: "Line break", s: "a\n//go:generate b", want: `"a\n//go:generate b"`},
+		{name: "Tab", s: "a\tb", want: "`a\tb`"},
 		{name: "Carriage return", s: "a\rb", want: `"a\rb"`},
 		{name: "Control character", s: "a\x00b", want: `"a\x00b"`},
 		{name: "Non-ASCII letters", s: "^é", want: "`^é`"},

@@ -172,6 +172,17 @@ func TestParse(t *testing.T) {
 			want:      Set{GoType: &Type{Name: "uuid.UUID"}},
 			wantDiags: []string{"x-go-type-import must be a path or an object with path and name; it is left out"},
 		},
+		{
+			name:      "Import name that is no identifier",
+			exts:      []spec.Extension{ext(GoType, str("gu.UUID")), ext(GoTypeImport, obj(spec.Field{Name: "path", Value: str("github.com/google/uuid")}, spec.Field{Name: "name", Value: str("_ \"os\"; gu")}))},
+			want:      Set{GoType: &Type{Name: "gu.UUID", Path: "github.com/google/uuid"}},
+			wantDiags: []string{"x-go-type-import.name must be a Go identifier; it is left out"},
+		},
+		{
+			name: "Import with an empty name",
+			exts: []spec.Extension{ext(GoType, str("gu.UUID")), ext(GoTypeImport, obj(spec.Field{Name: "path", Value: str("github.com/google/uuid")}, spec.Field{Name: "name", Value: str("")}))},
+			want: Set{GoType: &Type{Name: "gu.UUID", Path: "github.com/google/uuid"}},
+		},
 	}
 
 	for _, tc := range tests {
@@ -187,6 +198,50 @@ func TestParse(t *testing.T) {
 				assert.Equal(t, 3, d.Origin.Line)
 			}
 			assert.Equal(t, tc.wantDiags, messages)
+		})
+	}
+}
+
+func TestParseGoType(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		text     string
+		want     string
+		hasError bool
+	}{
+		{name: "Slice, map and pointer", text: "map[string][]*uuid.UUID", want: "map[string][]*uuid.UUID"},
+		{name: "Array with a computed length", text: "[2 * sha256.Size]byte", want: "[2 * sha256.Size]byte"},
+		{name: "Generic type", text: "opt.Value[string]", want: "opt.Value[string]"},
+		{name: "Struct over several lines", text: "struct {\n\tA int `json:\"a\"`\n}", want: "struct {\n\tA int `json:\"a\"`\n}"},
+		{name: "Interface, func and channel", text: "func(<-chan int, ...any) interface{ ~int | string }", want: "func(<-chan int, ...any) interface{ ~int | string }"},
+		{name: "Space around the type is dropped", text: " int64\n", want: "int64"},
+		{name: "Empty", hasError: true},
+		{name: "Declaration below the type", text: "string\nfunc init() {}", hasError: true},
+		{name: "Statement behind the type", text: "string; var x = 1", hasError: true},
+		{name: "Comment behind the type", text: "string // text", hasError: true},
+		{name: "Comment before the type", text: "/* text */ string", hasError: true},
+		{name: "Comment inside the type", text: "struct {\n//go:generate text\n}", hasError: true},
+		{name: "Struct tag over several lines", text: "struct{ A int `a\n//go:generate text\n` }", hasError: true},
+		{name: "Func with a body", text: "func() { run() }", hasError: true},
+		{name: "Call", text: "[len(run())]int", hasError: true},
+		{name: "Literal", text: "[]string{}", hasError: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, diags := Parse([]spec.Extension{ext(GoType, str(tc.text))}, spec.Origin{})
+
+			if tc.hasError {
+				assert.Nil(t, got.GoType)
+				assert.Len(t, diags, 1)
+				return
+			}
+			assert.Equal(t, &Type{Name: tc.want}, got.GoType)
+			assert.Empty(t, diags)
 		})
 	}
 }
