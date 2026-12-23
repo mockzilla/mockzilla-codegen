@@ -1,0 +1,84 @@
+openapi: 3.2.0
+info: {title: "TEXT", version: "TEXT", description: "TEXT"}
+servers: [{url: "https://example.com/TEXT", description: "TEXT"}]
+tags: [{name: "TEXT", description: "TEXT"}]
+paths:
+  "/pets/{id}/TEXT":
+    post:
+      operationId: savePet
+      summary: "TEXT"
+      description: "TEXT"
+      deprecated: true
+      tags: ["TEXT"]
+      x-mcp: {name: "TEXT", description: "TEXT"}
+      parameters:
+        - {name: id, in: path, required: true, description: "TEXT", schema: {type: string}}
+        - {name: "q TEXT", in: query, description: "TEXT", schema: {type: string, default: "TEXT", enum: ["TEXT", b]}}
+        - {name: "h TEXT", in: header, schema: {type: string, pattern: "TEXT"}, x-go-name: "TEXT", x-go-extra-tags: {"k TEXT": "TEXT"}}
+        - {name: "c TEXT", in: cookie, schema: {type: string}}
+      requestBody:
+        description: "TEXT"
+        content:
+          "application/json; a=TEXT": {schema: {$ref: '#/components/schemas/Pet'}}
+          "application/x-www-form-urlencoded":
+            schema: {type: object, properties: {"f TEXT": {type: array, items: {type: string}, default: ["TEXT"]}}}
+            encoding: {"f TEXT": {contentType: "TEXT", style: form}}
+          "text/plain; a=TEXT": {schema: {type: string}}
+      responses:
+        "200":
+          description: "TEXT"
+          headers: {"X TEXT": {description: "TEXT", schema: {type: string}}}
+          content:
+            "application/json; a=TEXT": {schema: {$ref: '#/components/schemas/Pet'}}
+            "text/csv; a=TEXT": {schema: {type: string}}
+        "202":
+          description: "TEXT"
+          content:
+            "text/event-stream; a=TEXT": {itemSchema: {$ref: '#/components/schemas/Pet'}}
+        default:
+          description: "TEXT"
+          content:
+            "application/json; a=TEXT": {schema: {$ref: '#/components/schemas/Problem'}}
+    additionalOperations:
+      "COPY TEXT":
+        operationId: copyPet
+        parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+        responses: {"204": {description: "TEXT"}}
+components:
+  schemas:
+    Pet:
+      title: "TEXT"
+      description: "TEXT"
+      type: object
+      required: ["p TEXT", kind]
+      properties:
+        "p TEXT": {type: string, description: "TEXT", default: "TEXT", minLength: 1, pattern: "TEXT", deprecated: true, x-deprecated-reason: "TEXT"}
+        kind: {$ref: '#/components/schemas/Kind'}
+        tagged: {type: string, x-go-extra-tags: {"k TEXT": "TEXT", v: "TEXT"}}
+        renamed: {type: string, x-go-name: "Renamed TEXT"}
+        secret: {type: string, x-sensitive-data: {mask: regex, pattern: "TEXT"}}
+        typed: {type: string, x-go-type: "string TEXT"}
+        items: {type: array, items: {type: string, x-go-type: "[]string TEXT"}}
+        imported: {type: string, x-go-type: "time.Duration TEXT", x-go-type-import: {path: time, name: "clock TEXT"}}
+        aliased: {type: string, x-go-type: time.Duration, x-go-type-import: {path: time, name: "clock TEXT"}}
+        tagged_type: {type: string, x-go-type: "struct{ A int `TEXT` }"}
+        commented_type: {type: string, x-go-type: "struct{ A int // TEXT\n }"}
+        "format TEXT": {type: string, format: "TEXT"}
+        constant: {const: "TEXT"}
+      additionalProperties: {type: string, description: "TEXT"}
+    Kind:
+      description: "TEXT"
+      type: string
+      enum: ["TEXT", b]
+      x-enum-names: ["TEXT", B]
+    Alias: {description: "TEXT", type: string, x-go-type: "string TEXT"}
+    Named: {type: object, x-go-type-name: "Named TEXT", properties: {a: {type: string}}}
+    Shape:
+      description: "TEXT"
+      oneOf: [{$ref: '#/components/schemas/Circle'}, {$ref: '#/components/schemas/Square'}, {title: "TEXT", type: string, enum: ["TEXT"]}]
+    Drawn:
+      oneOf: [{$ref: '#/components/schemas/Circle'}, {$ref: '#/components/schemas/Square'}]
+      discriminator: {propertyName: "t TEXT", mapping: {"TEXT": '#/components/schemas/Circle', s: '#/components/schemas/Square'}}
+    Circle: {type: object, required: ["t TEXT"], properties: {"t TEXT": {type: string}, r: {type: number, default: 1.5}}}
+    Square: {type: object, required: ["t TEXT"], properties: {"t TEXT": {type: string}, a: {type: number}}}
+    Problem: {type: object, properties: {detail: {type: string}}}

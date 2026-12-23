@@ -9,12 +9,15 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -61,6 +64,18 @@ components:
         owner: {type: string, x-go-type: tn.ID}
         query: {$ref: '#/components/schemas/Query'}
     Query: {type: string, x-go-type: url.Values}
+`
+
+// specTextConfig writes every part, unformatted so that broken code reaches the test.
+const specTextConfig = `package: pets
+output: {module: example.com/pets, format: false}
+models: {error-mapping: {Problem: detail}}
+server:
+  framework: chi
+  validation: {request: true, response: true}
+  scaffold: {service: ./service.go, middleware: ./middleware.go, main: ./cmd/pets/main.go}
+client: {with-response: true, streaming: true}
+mcp: {}
 `
 
 var errParse = errors.New("parse failed")
@@ -235,6 +250,40 @@ func TestGenerate(t *testing.T) {
 			Message:  "the spec has no operations, so nothing is pruned",
 		}},
 	}, res)
+}
+
+func TestGenerateKeepsSpecTextOutOfTheCode(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		text string
+	}{
+		{name: "Line break", text: "x\nfunc planted() {}\n//"},
+		{name: "Windows line break", text: "x\r\nfunc planted() {}\r\n//"},
+		{name: "Carriage return", text: "x\rfunc planted() {}\r//"},
+		{name: "Line separator", text: "x\u2028func planted() {}\u2028//"},
+		{name: "Paragraph separator", text: "x\u2029func planted() {}\u2029//"},
+		{name: "Semicolon", text: "x; var planted = 1; //"},
+		{name: "Double quote", text: "x\"+planted()+\""},
+		{name: "Double quote and a line break", text: "x\"\nfunc planted() {}\nvar _ = \""},
+		{name: "Backquote", text: "x`+planted()+`"},
+		{name: "Backquote and a line break", text: "x`\nfunc planted() {}\nvar _ = `"},
+		{name: "Backslash", text: `x\.`},
+		{name: "Go directive", text: "x\n//go:generate planted\n"},
+		{name: "Block comment", text: "x*/func planted() {}/*"},
+	}
+	data, err := os.ReadFile(filepath.Join("testdata", "spec-text.yaml"))
+	require.NoError(t, err)
+	want := declarations(t, string(data), "x")
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, declarations(t, string(data), tc.text))
+		})
+	}
 }
 
 func TestGenerateScaffolds(t *testing.T) {
@@ -793,4 +842,42 @@ paths:
 	})
 	require.Len(t, res.Files, 1)
 	assert.Contains(t, string(res.Files[0].Content), "func NewListPetsResponseData() *ListPetsResponseData {\n")
+}
+
+// declarations generates data with text in place of TEXT and lists what each file declares.
+func declarations(t *testing.T, data, text string) map[string][]string {
+	t.Helper()
+
+	quoted, err := json.Marshal(text)
+	require.NoError(t, err)
+	cfg, err := config.Parse([]byte(specTextConfig), t.TempDir())
+	require.NoError(t, err)
+	res, err := Generate(context.Background(), cfg, WithSpec([]byte(strings.ReplaceAll(data, "TEXT", string(quoted[1:len(quoted)-1])))))
+	require.NoError(t, err)
+
+	out := make(map[string][]string, len(res.Files))
+	for _, f := range res.Files {
+		for line := range strings.Lines(string(f.Content)) {
+			assert.False(t, strings.HasPrefix(line, "//go:"), "%s: %s", f.Path, line)
+		}
+		parsed, parseErr := parser.ParseFile(token.NewFileSet(), "", f.Content, parser.SkipObjectResolution)
+		require.NoError(t, parseErr, f.Path)
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok {
+				assert.NotEqual(t, "planted", id.Name, f.Path)
+			}
+			return true
+		})
+
+		var decls []string
+		for _, d := range parsed.Decls {
+			kind := "func"
+			if g, ok := d.(*ast.GenDecl); ok {
+				kind = g.Tok.String() + " " + strconv.Itoa(len(g.Specs))
+			}
+			decls = append(decls, kind)
+		}
+		out[filepath.Base(f.Path)] = decls
+	}
+	return out
 }

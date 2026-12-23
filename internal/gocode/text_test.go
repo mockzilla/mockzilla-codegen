@@ -68,6 +68,12 @@ func TestComment(t *testing.T) {
 	}
 }
 
+func TestLine(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "GET /a  b", Line("GET /a\n\r\nb\x00"))
+}
+
 func TestQuote(t *testing.T) {
 	t.Parallel()
 
@@ -90,6 +96,7 @@ func TestTag(t *testing.T) {
 		},
 		{name: "Quotes in a value are escaped", tags: []gomodel.Tag{{Key: "json", Value: `a"b`}}, want: "`json:\"a\\\"b\"`"},
 		{name: "Backquote needs an interpreted literal", tags: []gomodel.Tag{{Key: "json", Value: "a`b"}}, want: `"json:\"a` + "`" + `b\""`},
+		{name: "Line break in a key needs one too", tags: []gomodel.Tag{{Key: "a\n//go:generate b", Value: "c"}}, want: `"a\n//go:generate b:\"c\""`},
 	}
 
 	for _, tc := range tests {

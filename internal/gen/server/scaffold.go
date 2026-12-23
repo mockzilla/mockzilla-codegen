@@ -84,8 +84,8 @@ func scaffoldServiceView(g *Generator, s *gocode.Scope) *ScaffoldServiceView {
 	for _, op := range g.ops {
 		v.Operations = append(v.Operations, ScaffoldOperationView{
 			Name:    op.Name,
-			Method:  op.Spec.Method,
-			Path:    op.Spec.Path,
+			Method:  gocode.Line(op.Spec.Method),
+			Path:    gocode.Line(op.Spec.Path),
 			Options: s.Symbol(PartService, g.opts.Namer.ServiceRequestOptions(op.Name)),
 			Data:    s.Symbol(PartService, g.opts.Namer.ResponseData(op.Name)),
 			User:    g.opts.User,

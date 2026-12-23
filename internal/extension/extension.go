@@ -8,6 +8,9 @@ package extension
 
 import (
 	"cmp"
+	"go/ast"
+	"go/parser"
+	"go/scanner"
 	"go/token"
 	"slices"
 	"strconv"
@@ -327,12 +330,13 @@ func (r *reader) goType(typ, imp *spec.Value) *Type {
 		}
 		return nil
 	}
-	if typ.Kind != spec.KindString || typ.Str == "" {
+	name := strings.TrimSpace(typ.Str)
+	if typ.Kind != spec.KindString || !isType(name) {
 		r.wrong(GoType, "a Go type")
 		return nil
 	}
 
-	t := &Type{Name: typ.Str}
+	t := &Type{Name: name}
 	switch {
 	case imp == nil:
 	case imp.Kind == spec.KindString:
@@ -343,7 +347,9 @@ func (r *reader) goType(typ, imp *spec.Value) *Type {
 			case "path":
 				t.Path = f.Value.Str
 			case "name":
-				t.Alias = f.Value.Str
+				if f.Value.Str != "" {
+					t.Alias = r.identifier(GoTypeImport+".name", f.Value)
+				}
 			}
 		}
 	default:
@@ -356,4 +362,41 @@ func (r *reader) goType(typ, imp *spec.Value) *Type {
 func count(v spec.Value) (int, bool) {
 	n, err := strconv.Atoi(v.Num.String())
 	return n, v.Kind == spec.KindNumber && err == nil && n >= 0
+}
+
+// isType reports a type expression, with no func body, call or text a //go:generate line fits in.
+func isType(text string) bool {
+	if hasFreeText(text) {
+		return false
+	}
+	fset := token.NewFileSet()
+	expr, err := parser.ParseExprFrom(fset, "", text, 0)
+	if err != nil || fset.Position(expr.Pos()).Offset != 0 || fset.Position(expr.End()).Offset != len(text) {
+		return false
+	}
+
+	isOnlyType := true
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.FuncLit, *ast.CallExpr, *ast.CompositeLit:
+			isOnlyType = false
+		}
+		return isOnlyType
+	})
+	return isOnlyType
+}
+
+// hasFreeText reports a comment, or a string over several lines, in Go source.
+func hasFreeText(text string) bool {
+	fset := token.NewFileSet()
+	var s scanner.Scanner
+	s.Init(fset.AddFile("", fset.Base(), len(text)), []byte(text), nil, scanner.ScanComments)
+	for {
+		switch _, tok, lit := s.Scan(); {
+		case tok == token.EOF:
+			return false
+		case tok == token.COMMENT, tok == token.STRING && strings.Contains(lit, "\n"):
+			return true
+		}
+	}
 }
