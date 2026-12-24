@@ -30,6 +30,7 @@ func TestJoin(t *testing.T) {
 		{name: "URL ref ignores the base", base: "specs", ref: "https://example.com/Pet.yaml", want: "https://example.com/Pet.yaml"},
 		{name: "Relative to a URL", base: "https://example.com/specs/openapi.yaml", ref: "../common/Pet.yaml", want: "https://example.com/common/Pet.yaml"},
 		{name: "Bad ref under a URL", base: "https://example.com/openapi.yaml", ref: "%zz", wantErr: true},
+		{name: "File on disk under a URL", base: "https://example.com/openapi.yaml", ref: "file:///specs/Pet.yaml", wantErr: true},
 		{name: "Bad URL base", base: "https://example.com/%zz", ref: "Pet.yaml", wantErr: true},
 	}
 	for _, tt := range tests {

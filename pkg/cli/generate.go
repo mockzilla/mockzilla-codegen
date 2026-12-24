@@ -42,6 +42,7 @@ type generateFlags struct {
 	isNoServer  bool
 	isNoClient  bool
 	isNoMCP     bool
+	isAnyHost   bool
 }
 
 // load reads the config, or takes the defaults when -c is not given and no codegen.yaml exists.
@@ -69,6 +70,7 @@ func (gf *generateFlags) edit(c *config.Config) {
 	c.Spec.Path = cmp.Or(gf.specPath, c.Spec.Path)
 	c.Output.File = cmp.Or(gf.outputFile, c.Output.File)
 	c.Package = cmp.Or(gf.packageName, c.Package)
+	c.Spec.AllowRemoteRefs = c.Spec.AllowRemoteRefs || gf.isAnyHost
 
 	if gf.framework != "" {
 		c.Server = cmp.Or(c.Server, &config.Server{})
@@ -211,6 +213,7 @@ func (c *Command) generate(ctx context.Context, args []string) int {
 	set.BoolVar(&gf.isNoServer, "no-server", false, "generate no server, whatever the config says")
 	set.BoolVar(&gf.isNoClient, "no-client", false, "generate no client, whatever the config says")
 	set.BoolVar(&gf.isNoMCP, "no-mcp", false, "generate no MCP tools, whatever the config says")
+	set.BoolVar(&gf.isAnyHost, "allow-remote-refs", false, "follow a $ref to any web host, not only to the host the spec came from")
 	set.StringVar(&gf.outputFile, "o", "", "output.file, relative to the current folder")
 	set.StringVar(&gf.packageName, "package", "", "package of the output file")
 

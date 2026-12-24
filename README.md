@@ -26,7 +26,8 @@ and Adyen generate, build and run, and so do 2,200+ other real-world specs.
   parameter, a header or a form field.
 - `allOf` merged into one struct, its limits combined to the strictest.
 - Every inline object gets a named type, however deep. No anonymous structs.
-- `$ref` into other files, and overlays.
+- `$ref` into other files, and overlays. A `$ref` to another web host needs `-allow-remote-refs`
+  ([refs to other files](docs/config.md#refs-to-other-files)).
 - A part that cannot be generated gets a warning and is left out. The rest is written.
 
 ### Parameters and bodies

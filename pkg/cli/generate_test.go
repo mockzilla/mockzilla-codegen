@@ -6,6 +6,7 @@
 package cli
 
 import (
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -434,6 +435,55 @@ func TestGenerateFailures(t *testing.T) {
 			if tc.wantStderr != "" {
 				assert.Equal(t, strings.ReplaceAll(tc.wantStderr, "{dir}", dir), stderr)
 			}
+		})
+	}
+}
+
+func TestGenerateRemoteRefs(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("type: object\nproperties:\n  name: {type: string}\n"))
+	}))
+	t.Cleanup(srv.Close)
+	refused := "mockzilla-codegen: {dir}/remote.yaml:6:17: load referenced file: " + srv.URL +
+		"/pet.yaml: refs to other web hosts need -allow-remote-refs, or spec.allow-remote-refs: true in the config\n"
+
+	tests := []struct {
+		name       string
+		cfg        string
+		args       []string
+		wantCode   int
+		wantStderr string
+	}{
+		{name: "Refused by default", cfg: "spec: {path: remote.yaml}\n", wantCode: ExitFail, wantStderr: refused},
+		{name: "Refused on a dry run", cfg: "spec: {path: remote.yaml}\n", args: []string{"-dry-run"}, wantCode: ExitFail, wantStderr: refused},
+		{name: "Allowed by the flag", cfg: "spec: {path: remote.yaml}\n", args: []string{"-allow-remote-refs"}},
+		{name: "Allowed by the flag with two dashes", cfg: "spec: {path: remote.yaml}\n", args: []string{"--allow-remote-refs"}},
+		{name: "Allowed by the config", cfg: "spec: {path: remote.yaml, allow-remote-refs: true}\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := project(t, tc.cfg)
+			dir := filepath.Dir(cfg)
+			spec := "openapi: 3.1.0\ninfo: {title: pets, version: '1'}\npaths: {}\ncomponents:\n  schemas:\n    Pet: {$ref: '" + srv.URL + "/pet.yaml'}\n"
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "remote.yaml"), []byte(spec), 0o600))
+
+			code, stdout, stderr := run(t, append([]string{"generate", "-c", cfg}, tc.args...)...)
+
+			assert.Equal(t, tc.wantCode, code)
+			assert.Empty(t, stdout)
+			assert.Equal(t, strings.ReplaceAll(tc.wantStderr, "{dir}", dir), stderr)
+			got, err := os.ReadFile(filepath.Join(dir, "gen.go"))
+			if tc.wantCode != ExitOK {
+				require.ErrorIs(t, err, fs.ErrNotExist)
+				return
+			}
+			require.NoError(t, err)
+			assert.Contains(t, string(got), "type Pet struct {\n\tName *string `json:\"name,omitempty\"`\n}\n")
 		})
 	}
 }

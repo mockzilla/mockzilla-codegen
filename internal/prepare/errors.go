@@ -8,6 +8,7 @@ package prepare
 import "errors"
 
 var (
-	ErrNoSpec = errors.New("no spec: set spec.path or pass the spec in memory")
-	ErrRead   = errors.New("read")
+	ErrNoSpec    = errors.New("no spec: set spec.path or pass the spec in memory")
+	ErrRead      = errors.New("read")
+	ErrRemoteRef = errors.New("refs to other web hosts need -allow-remote-refs, or spec.allow-remote-refs: true in the config")
 )

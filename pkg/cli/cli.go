@@ -38,6 +38,7 @@ Commands:
             Without a config file the defaults hold: models only, in ./gen.go.
             -server <framework>, -client and -mcp turn a part on, -no-server,
             -no-client and -no-mcp turn it off, -o and -package set the output.
+            -allow-remote-refs follows a $ref to another web host.
             Run %[1]s generate -h for every flag.
   schema    Print the JSON schema of the config file.
   version   Print the mockzilla-codegen version.

@@ -303,6 +303,10 @@
       "additionalProperties": false,
       "description": "Input spec and how to prepare it before generation.",
       "properties": {
+        "allow-remote-refs": {
+          "description": "Follow a $ref to any web host. Without it a spec from the web can refer to its own host only, a spec on disk to none.",
+          "type": "boolean"
+        },
         "filter": {
           "additionalProperties": false,
           "description": "Parts of the spec to keep or drop.",

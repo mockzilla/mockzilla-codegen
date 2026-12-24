@@ -14,6 +14,7 @@ The main keys, with example values:
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mockzilla/mockzilla-codegen/main/config.schema.json
 spec:
   path: ./openapi.yaml
+  allow-remote-refs: false
   overlays: [./overlays/go-names.yaml]
   filter:
     include:
@@ -92,6 +93,27 @@ output:
 
 A spec file is JSON or YAML 1.2 and holds one document. So `1_000` is a string and `012` is the
 number 12.
+
+### Refs to other files
+
+A `$ref` can point into another file. A relative one is resolved against the file that holds it.
+
+| The spec is | It can refer to |
+|---|---|
+| on disk | files on disk |
+| on the web | its own host: the same scheme, host and port |
+
+A `$ref` to any other web address stops the run before a file is written:
+
+```
+mockzilla-codegen: /work/openapi.yaml:12:17: load referenced file: https://schemas.example.com/pet.yaml: refs to other web hosts need -allow-remote-refs, or spec.allow-remote-refs: true in the config
+```
+
+- The files a spec refers to follow the same rule, and so does a redirect.
+- `spec.allow-remote-refs: true`, or the flag `-allow-remote-refs`, allows every web host.
+- From Go, set `cfg.Spec.AllowRemoteRefs`.
+- Overlays are not refs. An overlay can come from any URL you list.
+- When the spec itself was redirected, both hosts count as its own.
 
 ### What to generate
 

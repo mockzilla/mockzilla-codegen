@@ -10,6 +10,7 @@ package prepare
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/mockzilla/mockzilla-codegen/internal/bundle"
@@ -37,10 +38,12 @@ type Output struct {
 	Diagnostics []diag.Diagnostic
 }
 
+// job prepares one spec. loc names it; readFrom is where it was read, after redirects.
 type job struct {
 	p         provider.Provider
 	cfg       *config.Config
 	loc       string
+	readFrom  string
 	doc       *oasdoc.Doc
 	diags     diag.Collector
 	isChanged bool
@@ -77,7 +80,7 @@ func (j *job) read(ctx context.Context, data []byte) ([]byte, error) {
 			return nil, ErrNoSpec
 		}
 		var err error
-		if data, err = read(ctx, j.loc); err != nil {
+		if data, j.readFrom, err = read(ctx, http.DefaultClient, j.loc); err != nil {
 			return nil, err
 		}
 	}
@@ -104,7 +107,16 @@ func (j *job) parse(data []byte) error {
 
 // bundle resolves refs of an in-memory spec with no path against the config's folder.
 func (j *job) bundle(ctx context.Context) error {
-	in := bundle.Input{Doc: j.doc, Location: j.loc, Load: read}
+	client := http.DefaultClient
+	if !j.cfg.Spec.AllowRemoteRefs {
+		client = hostClient(j.loc, j.readFrom)
+	}
+	load := func(ctx context.Context, loc string) ([]byte, error) {
+		data, _, err := read(ctx, client, loc)
+		return data, err
+	}
+
+	in := bundle.Input{Doc: j.doc, Location: j.loc, Load: load}
 	if j.loc == "" {
 		in.BaseDir = j.cfg.Resolve(".")
 	}
@@ -138,7 +150,7 @@ func (j *job) overlays(ctx context.Context) error {
 }
 
 func (j *job) applyOverlay(ctx context.Context, data []byte, path string) ([]byte, error) {
-	overlay, err := read(ctx, j.cfg.Resolve(path))
+	overlay, _, err := read(ctx, http.DefaultClient, j.cfg.Resolve(path))
 	if err != nil {
 		return nil, err
 	}

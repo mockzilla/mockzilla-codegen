@@ -18,8 +18,8 @@ type options struct {
 }
 
 // WithSpec passes the spec in memory instead of reading spec.path. When spec.path is set it still
-// names the spec, so refs to other files resolve next to it; otherwise they resolve against the
-// config's folder.
+// names the spec, so refs to other files resolve next to it, on its host when it is a URL;
+// otherwise they resolve against the config's folder.
 func WithSpec(data []byte) Option {
 	return func(o *options) {
 		o.spec = data
