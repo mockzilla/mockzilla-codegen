@@ -9,11 +9,12 @@ package config
 
 // Spec is the input spec and the steps that prepare it.
 type Spec struct {
-	Path     string    `yaml:"path" desc:"Path or URL of the OpenAPI spec. A CLI argument or in-memory spec overrides it."`
-	Overlays []string  `yaml:"overlays" desc:"Overlay files or URLs, applied in order."`
-	Filter   Filter    `yaml:"filter" desc:"Parts of the spec to keep or drop."`
-	Prune    *bool     `yaml:"prune" desc:"Remove components nothing refers to. Defaults to true."`
-	Simplify *Simplify `yaml:"simplify" desc:"Rewrites that make the spec simpler to generate from."`
+	Path            string    `yaml:"path" desc:"Path or URL of the OpenAPI spec. A CLI argument or in-memory spec overrides it."`
+	AllowRemoteRefs bool      `yaml:"allow-remote-refs" desc:"Follow a $ref to any web host or network share. Without it a spec from the web can refer to its own host only, a spec on disk to none."`
+	Overlays        []string  `yaml:"overlays" desc:"Overlay files or URLs, applied in order."`
+	Filter          Filter    `yaml:"filter" desc:"Parts of the spec to keep or drop."`
+	Prune           *bool     `yaml:"prune" desc:"Remove components nothing refers to. Defaults to true."`
+	Simplify        *Simplify `yaml:"simplify" desc:"Rewrites that make the spec simpler to generate from."`
 }
 
 // Filter selects the parts of the spec to keep. Exclude wins over include.

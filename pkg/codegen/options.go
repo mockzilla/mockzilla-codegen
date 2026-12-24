@@ -13,16 +13,25 @@ import (
 type Option func(*options)
 
 type options struct {
-	spec     []byte
-	provider provider.Provider
+	spec      []byte
+	redirects []string
+	provider  provider.Provider
 }
 
 // WithSpec passes the spec in memory instead of reading spec.path. When spec.path is set it still
-// names the spec, so refs to other files resolve next to it; otherwise they resolve against the
-// config's folder.
+// names the spec, so refs to other files resolve next to it, on its host when it is a URL;
+// otherwise they resolve against the config's folder.
 func WithSpec(data []byte) Option {
 	return func(o *options) {
 		o.spec = data
+	}
+}
+
+// WithRedirects names the URLs the spec in memory was redirected to when you fetched it from
+// spec.path. Its refs may lead to their hosts too.
+func WithRedirects(urls ...string) Option {
+	return func(o *options) {
+		o.redirects = urls
 	}
 }
 

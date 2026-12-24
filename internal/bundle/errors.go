@@ -13,4 +13,5 @@ var (
 	ErrFragment = errors.New("ref fragment is not a JSON pointer")
 	ErrCycle    = errors.New("ref cycle")
 	ErrInline   = errors.New("inlined ref target is not an object")
+	ErrNotWeb   = errors.New("a file from the web can refer to web addresses only")
 )
