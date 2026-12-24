@@ -101,7 +101,7 @@ func Generate(ctx context.Context, cfg *config.Config, opts ...Option) (*Result,
 
 // model prepares and parses the spec, then builds the Go model and its generators.
 func (g *generation) model(ctx context.Context) error {
-	prepared, err := prepare.Run(ctx, g.opts.provider, prepare.Input{Spec: g.opts.spec, Config: g.cfg})
+	prepared, err := prepare.Run(ctx, g.opts.provider, prepare.Input{Spec: g.opts.spec, Redirects: g.opts.redirects, Config: g.cfg})
 	if err != nil {
 		return err
 	}

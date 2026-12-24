@@ -6,11 +6,13 @@
 package prepare
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 
@@ -19,36 +21,41 @@ import (
 
 const fetchTimeout = 30 * time.Second
 
-// read reads a file, or fetches a URL with a GET that gives up after fetchTimeout. It also returns
-// where the data came from: loc, or the URL a redirect led to.
-func read(ctx context.Context, client *http.Client, loc string) (data []byte, from string, err error) {
+// read reads a file, or fetches a URL with a GET that gives up after fetchTimeout. allows is asked
+// about the URL and about each one a redirect leads to.
+func read(ctx context.Context, loc string, allows func(*url.URL) bool) ([]byte, error) {
 	if !bundle.IsURL(loc) {
-		if data, err = os.ReadFile(loc); err != nil {
-			return nil, "", fmt.Errorf("%w: %w", ErrRead, err)
+		data, err := os.ReadFile(loc)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrRead, err)
 		}
-		return data, loc, nil
+		return data, nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, loc, nil)
 	if err != nil {
-		return nil, "", fmt.Errorf("%w: %w", ErrRead, err)
+		return nil, fmt.Errorf("%w: %w", ErrRead, err)
 	}
+
+	client := *http.DefaultClient
+	client.Transport = &hostTransport{allows: allows, from: req.URL.Redacted(), next: cmp.Or(client.Transport, http.DefaultTransport)}
 	resp, err := client.Do(req)
 	switch {
 	case errors.Is(err, ErrRemoteRef):
-		return nil, "", errors.Unwrap(err)
+		return nil, errors.Unwrap(err)
 	case err != nil:
-		return nil, "", fmt.Errorf("%w: %w", ErrRead, err)
+		return nil, fmt.Errorf("%w: %w", ErrRead, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, "", fmt.Errorf("%w: %s: %s", ErrRead, loc, resp.Status)
+		return nil, fmt.Errorf("%w: %s: %s", ErrRead, loc, resp.Status)
 	}
-	if data, err = io.ReadAll(resp.Body); err != nil {
-		return nil, "", fmt.Errorf("%w: %s: %w", ErrRead, loc, err)
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s: %w", ErrRead, loc, err)
 	}
-	return data, resp.Request.URL.String(), nil
+	return data, nil
 }

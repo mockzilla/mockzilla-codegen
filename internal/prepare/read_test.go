@@ -37,16 +37,15 @@ func TestRead(t *testing.T) {
 	closed.Close()
 
 	tests := []struct {
-		name     string
-		loc      string
-		want     string
-		wantFrom string
-		wantErr  string
+		name    string
+		loc     string
+		want    string
+		wantErr string
 	}{
-		{name: "File", loc: filepath.Join("testdata", "split", "pet.yaml"), want: "type: object\nproperties:\n  name: {type: string}\n", wantFrom: filepath.Join("testdata", "split", "pet.yaml")},
+		{name: "File", loc: filepath.Join("testdata", "split", "pet.yaml"), want: "type: object\nproperties:\n  name: {type: string}\n"},
 		{name: "Missing file", loc: filepath.Join("testdata", "missing.yaml"), wantErr: "no such file"},
-		{name: "URL", loc: srv.URL + "/spec.yaml", want: "openapi: 3.1.0\n", wantFrom: srv.URL + "/spec.yaml"},
-		{name: "Redirect", loc: srv.URL + "/moved.yaml", want: "openapi: 3.1.0\n", wantFrom: srv.URL + "/spec.yaml"},
+		{name: "URL", loc: srv.URL + "/spec.yaml", want: "openapi: 3.1.0\n"},
+		{name: "Redirect", loc: srv.URL + "/moved.yaml", want: "openapi: 3.1.0\n"},
 		{name: "Not found", loc: srv.URL + "/missing.yaml", wantErr: "404 Not Found"},
 		{name: "Body cut short", loc: srv.URL + "/short.yaml", wantErr: "unexpected EOF"},
 		{name: "Server down", loc: closed.URL + "/spec.yaml", wantErr: "connection refused"},
@@ -56,7 +55,7 @@ func TestRead(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, from, err := read(context.Background(), http.DefaultClient, tt.loc)
+			got, err := read(context.Background(), tt.loc, anyHost)
 			if tt.wantErr != "" {
 				require.ErrorIs(t, err, ErrRead)
 				assert.ErrorContains(t, err, tt.wantErr)
@@ -64,7 +63,6 @@ func TestRead(t *testing.T) {
 			}
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, string(got))
-			assert.Equal(t, tt.wantFrom, from)
 		})
 	}
 }

@@ -304,7 +304,7 @@
       "description": "Input spec and how to prepare it before generation.",
       "properties": {
         "allow-remote-refs": {
-          "description": "Follow a $ref to any web host. Without it a spec from the web can refer to its own host only, a spec on disk to none.",
+          "description": "Follow a $ref to any web host or network share. Without it a spec from the web can refer to its own host only, a spec on disk to none.",
           "type": "boolean"
         },
         "filter": {

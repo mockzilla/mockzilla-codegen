@@ -106,14 +106,17 @@ A `$ref` can point into another file. A relative one is resolved against the fil
 A `$ref` to any other web address stops the run before a file is written:
 
 ```
-mockzilla-codegen: /work/openapi.yaml:12:17: load referenced file: https://schemas.example.com/pet.yaml: refs to other web hosts need -allow-remote-refs, or spec.allow-remote-refs: true in the config
+mockzilla-codegen: /work/openapi.yaml:12:17: load referenced file: https://schemas.example.com/pet.yaml: refs to other web hosts need spec.allow-remote-refs: true in the config, or generate -allow-remote-refs
 ```
 
 - The files a spec refers to follow the same rule, and so does a redirect.
+- Network share paths, such as `\\host\share\pet.yaml`, count as another host, unless the spec is
+  on that share.
 - `spec.allow-remote-refs: true`, or the flag `-allow-remote-refs`, allows every web host.
 - From Go, set `cfg.Spec.AllowRemoteRefs`.
+- When the spec itself was redirected, every host on the way counts as its own. From Go, a spec you
+  fetched yourself needs `spec.path` for its URL and `codegen.WithRedirects` for the rest.
 - Overlays are not refs. An overlay can come from any URL you list.
-- When the spec itself was redirected, both hosts count as its own.
 
 ### What to generate
 

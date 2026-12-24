@@ -447,7 +447,7 @@ func TestGenerateRemoteRefs(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	refused := "mockzilla-codegen: {dir}/remote.yaml:6:17: load referenced file: " + srv.URL +
-		"/pet.yaml: refs to other web hosts need -allow-remote-refs, or spec.allow-remote-refs: true in the config\n"
+		"/pet.yaml: refs to other web hosts need spec.allow-remote-refs: true in the config, or generate -allow-remote-refs\n"
 
 	tests := []struct {
 		name       string

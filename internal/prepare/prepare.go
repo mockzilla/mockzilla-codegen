@@ -8,9 +8,9 @@
 package prepare
 
 import (
+	"cmp"
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"github.com/mockzilla/mockzilla-codegen/internal/bundle"
@@ -22,11 +22,13 @@ import (
 )
 
 // Input is the spec to prepare. Spec, when set, is used instead of reading the file; Path, when
-// set, wins over the config's spec.path and still names the spec for refs and positions.
+// set, wins over the config's spec.path and still names the spec for refs and positions. Redirects
+// are the URLs that Spec was redirected to when the caller fetched it.
 type Input struct {
-	Spec   []byte
-	Path   string
-	Config *config.Config
+	Spec      []byte
+	Path      string
+	Redirects []string
+	Config    *config.Config
 }
 
 // Output is the prepared spec. File names the spec, empty for one in memory without a path.
@@ -38,12 +40,12 @@ type Output struct {
 	Diagnostics []diag.Diagnostic
 }
 
-// job prepares one spec. loc names it; readFrom is where it was read, after redirects.
+// job prepares one spec. loc names it.
 type job struct {
 	p         provider.Provider
 	cfg       *config.Config
 	loc       string
-	readFrom  string
+	src       *source
 	doc       *oasdoc.Doc
 	diags     diag.Collector
 	isChanged bool
@@ -55,6 +57,7 @@ func Run(ctx context.Context, p provider.Provider, in Input) (*Output, error) {
 	if j.loc == "" && j.cfg.Spec.Path != "" {
 		j.loc = j.cfg.Resolve(j.cfg.Spec.Path)
 	}
+	j.src = newSource(cmp.Or(j.loc, j.cfg.Resolve(".")), in.Redirects)
 
 	data, err := j.read(ctx, in.Spec)
 	if err != nil {
@@ -80,7 +83,7 @@ func (j *job) read(ctx context.Context, data []byte) ([]byte, error) {
 			return nil, ErrNoSpec
 		}
 		var err error
-		if data, j.readFrom, err = read(ctx, http.DefaultClient, j.loc); err != nil {
+		if data, err = read(ctx, j.loc, j.src.add); err != nil {
 			return nil, err
 		}
 	}
@@ -107,16 +110,7 @@ func (j *job) parse(data []byte) error {
 
 // bundle resolves refs of an in-memory spec with no path against the config's folder.
 func (j *job) bundle(ctx context.Context) error {
-	client := http.DefaultClient
-	if !j.cfg.Spec.AllowRemoteRefs {
-		client = hostClient(j.loc, j.readFrom)
-	}
-	load := func(ctx context.Context, loc string) ([]byte, error) {
-		data, _, err := read(ctx, client, loc)
-		return data, err
-	}
-
-	in := bundle.Input{Doc: j.doc, Location: j.loc, Load: load}
+	in := bundle.Input{Doc: j.doc, Location: j.loc, Load: j.readRef}
 	if j.loc == "" {
 		in.BaseDir = j.cfg.Resolve(".")
 	}
@@ -128,6 +122,18 @@ func (j *job) bundle(ctx context.Context) error {
 	j.diags.Append(diags...)
 	j.isChanged = j.isChanged || isChanged
 	return nil
+}
+
+// readRef reads a file or URL that the spec refers to.
+func (j *job) readRef(ctx context.Context, loc string) ([]byte, error) {
+	switch {
+	case j.cfg.Spec.AllowRemoteRefs:
+		return read(ctx, loc, anyHost)
+	case !j.src.hasShare(loc):
+		return nil, fmt.Errorf("%s: %w", loc, ErrRemoteRef)
+	default:
+		return read(ctx, loc, j.src.hasHost)
+	}
 }
 
 func (j *job) overlays(ctx context.Context) error {
@@ -150,7 +156,7 @@ func (j *job) overlays(ctx context.Context) error {
 }
 
 func (j *job) applyOverlay(ctx context.Context, data []byte, path string) ([]byte, error) {
-	overlay, _, err := read(ctx, http.DefaultClient, j.cfg.Resolve(path))
+	overlay, err := read(ctx, j.cfg.Resolve(path), anyHost)
 	if err != nil {
 		return nil, err
 	}
