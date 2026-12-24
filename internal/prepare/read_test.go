@@ -23,6 +23,8 @@ func TestRead(t *testing.T) {
 		switch r.URL.Path {
 		case "/spec.yaml":
 			_, _ = w.Write([]byte("openapi: 3.1.0\n"))
+		case "/moved.yaml":
+			http.Redirect(w, r, "/spec.yaml", http.StatusFound)
 		case "/short.yaml":
 			w.Header().Set("Content-Length", "100")
 			_, _ = w.Write([]byte("openapi"))
@@ -43,6 +45,7 @@ func TestRead(t *testing.T) {
 		{name: "File", loc: filepath.Join("testdata", "split", "pet.yaml"), want: "type: object\nproperties:\n  name: {type: string}\n"},
 		{name: "Missing file", loc: filepath.Join("testdata", "missing.yaml"), wantErr: "no such file"},
 		{name: "URL", loc: srv.URL + "/spec.yaml", want: "openapi: 3.1.0\n"},
+		{name: "Redirect", loc: srv.URL + "/moved.yaml", want: "openapi: 3.1.0\n"},
 		{name: "Not found", loc: srv.URL + "/missing.yaml", wantErr: "404 Not Found"},
 		{name: "Body cut short", loc: srv.URL + "/short.yaml", wantErr: "unexpected EOF"},
 		{name: "Server down", loc: closed.URL + "/spec.yaml", wantErr: "connection refused"},
@@ -52,7 +55,7 @@ func TestRead(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := read(context.Background(), tt.loc)
+			got, err := read(context.Background(), tt.loc, anyHost)
 			if tt.wantErr != "" {
 				require.ErrorIs(t, err, ErrRead)
 				assert.ErrorContains(t, err, tt.wantErr)

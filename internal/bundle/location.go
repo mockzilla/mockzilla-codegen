@@ -35,7 +35,12 @@ func join(base, ref string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return b.ResolveReference(r).String(), nil
+
+		loc := b.ResolveReference(r).String()
+		if !IsURL(loc) {
+			return "", ErrNotWeb
+		}
+		return loc, nil
 	}
 
 	if decoded, err := url.PathUnescape(ref); err == nil {

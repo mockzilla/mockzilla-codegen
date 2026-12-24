@@ -6,10 +6,13 @@
 package prepare
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 
@@ -18,8 +21,9 @@ import (
 
 const fetchTimeout = 30 * time.Second
 
-// read reads a file, or fetches a URL with a GET that gives up after fetchTimeout.
-func read(ctx context.Context, loc string) ([]byte, error) {
+// read reads a file, or fetches a URL with a GET that gives up after fetchTimeout. allows is asked
+// about the URL and about each one a redirect leads to.
+func read(ctx context.Context, loc string, allows func(*url.URL) bool) ([]byte, error) {
 	if !bundle.IsURL(loc) {
 		data, err := os.ReadFile(loc)
 		if err != nil {
@@ -34,8 +38,14 @@ func read(ctx context.Context, loc string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrRead, err)
 	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
+
+	client := *http.DefaultClient
+	client.Transport = &hostTransport{allows: allows, from: req.URL.Redacted(), next: cmp.Or(client.Transport, http.DefaultTransport)}
+	resp, err := client.Do(req)
+	switch {
+	case errors.Is(err, ErrRemoteRef):
+		return nil, errors.Unwrap(err)
+	case err != nil:
 		return nil, fmt.Errorf("%w: %w", ErrRead, err)
 	}
 	defer func() { _ = resp.Body.Close() }()

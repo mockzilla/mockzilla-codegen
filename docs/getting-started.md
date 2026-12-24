@@ -90,6 +90,7 @@ To run it from `go generate`, add this line to any Go file of the package:
 | `-no-server`, `-no-client`, `-no-mcp` | Leave that part out, whatever the config says. |
 | `-o <file>` | Replaces `output.file`, relative to the current folder. |
 | `-package <name>` | Replaces `package`. |
+| `-allow-remote-refs` | Follow a `$ref` to any web host ([refs to other files](config.md#refs-to-other-files)). |
 | `spec` | A spec file or URL that replaces `spec.path`, relative to the current folder. |
 
 ### Flags and the config

@@ -7,6 +7,8 @@ package codegen
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -64,6 +66,29 @@ func TestPrepare(t *testing.T) {
 			assert.Empty(t, diags)
 		})
 	}
+}
+
+func TestPrepareWithRedirects(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("type: string\n"))
+	}))
+	t.Cleanup(srv.Close)
+	spec := "openapi: 3.1.0\ncomponents:\n  schemas:\n    Pet: {$ref: '" + srv.URL + "/pet.yaml'}\n"
+	cfg, err := config.Parse([]byte("spec: {path: 'https://example.com/openapi.yaml'}\n"), "")
+	require.NoError(t, err)
+
+	_, _, err = Prepare(context.Background(), cfg, WithSpec([]byte(spec)))
+	require.ErrorContains(t, err, "refs to other web hosts need")
+
+	opts := []Option{WithSpec([]byte(spec)), WithRedirects("https://example.org/openapi.yaml", srv.URL+"/openapi.yaml")}
+	got, _, err := Prepare(context.Background(), cfg, opts...)
+	require.NoError(t, err)
+	assert.Equal(t, "openapi: 3.1.0\ncomponents:\n  schemas:\n    Pet:\n      type: string\n", string(got))
+
+	_, err = Generate(context.Background(), cfg, opts...)
+	require.NoError(t, err)
 }
 
 func TestPrepareDiagnostics(t *testing.T) {

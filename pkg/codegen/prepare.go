@@ -16,7 +16,7 @@ import (
 // then filtered, simplified and pruned as cfg says. A spec no step changes comes back byte for byte.
 func Prepare(ctx context.Context, cfg *config.Config, opts ...Option) ([]byte, []Diagnostic, error) {
 	o := newOptions(opts)
-	out, err := prepare.Run(ctx, o.provider, prepare.Input{Spec: o.spec, Config: cfg})
+	out, err := prepare.Run(ctx, o.provider, prepare.Input{Spec: o.spec, Redirects: o.redirects, Config: cfg})
 	if err != nil {
 		return nil, nil, err
 	}
