@@ -31,7 +31,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ secrets.SPECS_REPO }}
-          token: ${{ secrets.GH_PAT }}
+          ssh-key: ${{ secrets.SPECS_DEPLOY_KEY }}
+          persist-credentials: false
           path: testdata/specs
           filter: blob:none
           sparse-checkout: ${{ steps.specs.outputs.paths }}
